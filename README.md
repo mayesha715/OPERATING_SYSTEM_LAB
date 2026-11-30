@@ -26,24 +26,38 @@ The included test script uses the same required compilation form:
 ./myshell
 ```
 
-The shell uses the directory containing the `myshell` executable as its **virtual shell root**. That directory is displayed as `/` by `pwd` and in the prompt. `cd ..`, `cd ../..`, and other path traversal attempts cannot leave this root. The normal `cd` builtin can move between directories inside the root.
+### Shell root
 
-Example, if the real directory is `/home/user/custom_shell`:
+The folder that contains `main.c` is the shell's **root directory**, shown as `/`. At start-up the shell looks for `main.c`:
+
+1. in the folder that holds the `myshell` program, then in each folder above it;
+2. in the folder the shell was started from, then in each folder above it.
+
+If `main.c` is not found, the shell prints a warning and uses the folder that holds `myshell`.
 
 ```text
-Real path: /home/user/custom_shell        Shell path: /
-Real path: /home/user/custom_shell/docs   Shell path: /docs
+Real folder: /home/user/62_SH_01        Shell path: /
+Real folder: /home/user/62_SH_01/docs   Shell path: /docs
 ```
 
-`cd` with no argument returns to the shell root.
+- `pwd` and the prompt show paths relative to the root, and `$PWD` matches `pwd`.
+- `/` and `~` both mean the root, and `..` never goes above it. `cd` with no argument goes to the root.
+- Folders outside the root cannot be reached: `cd /tmp` looks for `62_SH_01/tmp`. `cd` also refuses symbolic links that lead outside the root.
+- The same rules apply to every built-in file command (`ls`, `cat`, `mkdir`, `touch`, `rm`, `cp`, `mv`) and to redirection targets, so `ls /` lists the root and `cat /docs/a.txt` reads `62_SH_01/docs/a.txt`.
+- External programs (`wc`, `grep`, `sort`, …) receive `/…` and `~…` arguments translated the same way.
+- Launched from a folder inside the root, the shell starts there; launched from anywhere else, it starts at the root.
+
+All of this goes through one function, `resolve_path()`, which turns a path typed by the user into a real path inside the root before any system call uses it.
+
+Limitations: a true jail needs `chroot()`, which requires root privileges. So external programs may print the translated real path (for example `wc -c /a.txt`), and file commands other than `cd` follow symbolic links that point outside the root.
 
 ## Required Commands and System Calls
 
 | Command | Implementation / System Calls |
 |---|---|
-| `pwd` | `getcwd()`; output is converted to a path relative to the virtual shell root |
+| `pwd` | `getcwd()`; printed relative to the shell root |
 | `ls` | `opendir()`, `readdir()`, `closedir()`, `stat()` |
-| `cd` | Builtin in parent process; `chdir()`, `getcwd()`, `realpath()`; root boundary enforced |
+| `cd` | Builtin in parent process; `chdir()`, `getcwd()`; path resolved inside the shell root; `setenv()` updates `$PWD` |
 | `whoami` | `getuid()`, `getpwuid()` |
 | `uname` | `uname()` |
 | `mkdir` | `mkdir()` |
@@ -68,7 +82,7 @@ External commands use:
 - `waitpid()` for foreground commands.
 - `waitpid(..., WNOHANG)` to reap completed background processes without blocking.
 
-The required builtins `cd`, `echo`, `help`, and `exit` are evaluated in the main parent shell process.
+The required builtins `cd`, `echo`, `help`, and `exit`, plus `history`, are evaluated in the main parent shell process.
 
 ## Command Parsing
 
@@ -88,7 +102,9 @@ It recognizes:
 - `>>`
 - `&`
 
-Invalid commands, missing arguments, invalid operators, and file-access errors produce clear diagnostics using `perror()`, `strerror()`, or explicit error messages.
+Operators work with or without spaces around them, so `echo hi>a.txt` and `ls|wc -l` behave like `echo hi > a.txt` and `ls | wc -l`.
+
+An unknown command prints `myshell: <name>: command not found`. Invalid commands, missing arguments, invalid operators, and file-access errors produce clear diagnostics using `perror()`, `strerror()`, or explicit error messages.
 
 ## Advanced Features
 
@@ -141,7 +157,10 @@ The shell maintains up to 100 commands in memory:
 
 ```bash
 history
+history -c
 ```
+
+`history` shows the numbered list and `history -c` clears it. `history` runs inside the shell process, like `cd`. A child process would have only a copy of the list, so `history -c` there would not clear the shell's real history.
 
 ## Useful Examples
 
@@ -183,14 +202,19 @@ Run:
 
 The script tests:
 - compilation
-- `pwd`
+- `pwd` prints `/` at the shell root
+- the shell starts in its launch folder when that is inside the root, and at the root otherwise
+- the root is the folder containing `main.c`, even when `myshell` is in another folder; without `main.c`, the shell warns and uses its own folder
 - `echo`
 - `whoami` and `uname`
 - directory/file operations
 - output and input redirection
 - piping
-- history
+- operators written without spaces (`echo Hello>a.txt`, `cat<a.txt|wc -l`, `sleep 1&`)
+- `command not found` message for unknown commands
+- `history` and `history -c`
 - background execution
-- virtual shell root behavior and protection against `cd ..` escaping the root
+- `cd` with `..`, `/`, `~`, and no argument never leaves the root; `cd /tmp` fails because there is no `tmp` inside the root
+- `ls`, `cat`, and output redirection resolve `/…` and `..` paths inside the root
 
 

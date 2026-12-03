@@ -1,0 +1,5 @@
+# compiled program and per-run output folders
+scheduler
+scheduler.exe
+*.o
+runs/

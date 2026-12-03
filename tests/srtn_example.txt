@@ -1,0 +1,6 @@
+# Lab sheet section 3 (SRTN): expected average WT = 6.5 ms (non-preemptive SJF: 7.75 ms).
+4
+P1 0 8
+P2 1 4
+P3 2 9
+P4 3 5

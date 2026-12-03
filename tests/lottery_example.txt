@@ -1,0 +1,7 @@
+# Lottery example from the lab sheet (Task 5) - all processes arrive at 0
+# Line 1: number of processes n
+# Next n lines: PID ArrivalTime(ms) BurstTime(ms) Tickets
+3
+P1    0   10   10
+P2    0    6   20
+P3    0    4    5

@@ -1,0 +1,5 @@
+# Lab sheet section 4 (Round Robin, q = 4): expected average WT = 5.67 ms.
+3
+P1 0 24
+P2 0 3
+P3 0 3

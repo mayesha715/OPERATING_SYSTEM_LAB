@@ -1,0 +1,17 @@
+# Lab Task 2: SJF starvation. P5 (burst 6) arrives at 1, but short jobs (2-3 ms) keep
+# arriving every 2 ms, so plain SJF passes P5 over until the stream ends.
+# Expected: P5 waits 26 ms = 4.33 x its burst; aging (alpha = 5) cuts this to 20 ms.
+# Line 1: n.  Next n lines: PID Arrival Burst Tickets
+12
+P1   9  2  10
+P2   0  3  10
+P3  13  3  10
+P4   3  2  10
+P5   1  6  10
+P6  15  2  10
+P7   5  3  10
+P8  11  2  10
+P9   7  2  10
+P10 17  3  10
+P11 19  2  10
+P12 21  3  10

@@ -1,0 +1,12 @@
+# Report question 4: a workload where Round Robin beats SJF on average response time.
+# Five jobs of similar length arrive together. SJF must run them one after another,
+# so the last job first touches the CPU at 30 ms. Round Robin with a small quantum
+# gives every job the CPU within the first few milliseconds.
+# Line 1: number of processes n
+# Next n lines: PID ArrivalTime(ms) BurstTime(ms) Tickets
+5
+P1    0    6   10
+P2    0    7   10
+P3    0    8   10
+P4    0    9   10
+P5    0   10   10

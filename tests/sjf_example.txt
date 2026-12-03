@@ -1,0 +1,6 @@
+# Lab sheet section 2 (SJF): order P4, P1, P3, P2. Expected average WT = 7 ms.
+4
+P1 0 6
+P2 0 8
+P3 0 7
+P4 0 3

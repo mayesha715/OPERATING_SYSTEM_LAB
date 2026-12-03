@@ -1,0 +1,16 @@
+# Lab Task 3: event-driven SRTN with bursts up to 1,000,000 ms.
+#  - t = 200000: P2 (300000) arrives, P1 has 800000 left       -> P1 is preempted
+#  - t = 800000: P4 (500000) arrives, P1 has exactly 500000 left -> tie, NO preemption
+#  - t = 1100000: P6 (1 ms) arrives                              -> P1 is preempted again
+#  - P8 arrives long after everything else is done               -> idle gap
+# Line 1: n.  Next n lines: PID Arrival Burst Tickets
+9
+P1         0   1000000   10
+P2    200000    300000   10
+P3    250000    900000   10
+P4    800000    500000   10
+P5   1350000    750000   10
+P6   1100000         1   10
+P7   1150000    400000   10
+P8   9000000    250000   10
+P9   1300000      2000   10

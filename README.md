@@ -1,196 +1,99 @@
-# Enhanced Custom Shell
+# CPU Scheduling Algorithms
 
 ## Assignment
-Operating Systems Lab 1 — Building an Enhanced Custom Shell
+Operating Systems Lab 2: CPU Scheduling Algorithms to Find Turnaround Time and Waiting Time.
+
+All five algorithms are implemented from scratch in C, with no scheduling libraries:
+First-Come First-Served (FCFS), Shortest Job First (SJF) with aging, Shortest Remaining
+Time Next (SRTN, event-driven), Round Robin (RR) with context-switch cost, and Lottery
+scheduling.
 
 ## Files
-- `main.c` — complete custom shell implementation.
-- `build_and_test.sh` — compiles the shell with GCC and runs automated tests.
-- `README.md` — compilation, system-call mapping, features, and tests.
+- `scheduler.c`: the complete program (all five algorithms, the menu, input and output).
+- `tests/`: hand-made input files, one or more for each lab task.
+- `input.txt`: a sample randomly generated input (50 processes).
+- `OS_Lab_Scheduling.docx.pdf`: the lab sheet.
 
 ## Compilation
 
 ```bash
-gcc -Wall -o myshell main.c
-```
-
-The included test script uses the same required compilation form:
-
-```bash
-./build_and_test.sh
+gcc scheduler.c -o scheduler -lm
 ```
 
 ## Running
 
 ```bash
-./myshell
+./scheduler                          # asks for n, then writes a NEW random input.txt
+./scheduler input.txt                # reuses the existing input.txt
+./scheduler tests/challenge.txt      # uses a test file
 ```
 
-The shell uses the directory containing the `myshell` executable as its **virtual shell root**. That directory is displayed as `/` by `pwd` and in the prompt. `cd ..`, `cd ../..`, and other path traversal attempts cannot leave this root. The normal `cd` builtin can move between directories inside the root.
+A menu selects the task. Pressing Enter at a prompt accepts the default shown in
+brackets; the defaults are the values the lab sheet asks for. Every task run is saved
+in a new folder `runs/run_NNN/` with a copy of the input (`input.txt`) and everything
+printed (`output.txt`).
 
-Example, if the real directory is `/home/user/custom_shell`:
+| Menu | Task | Recommended input |
+|---|---|---|
+| 1 | FCFS with idle time and the convoy effect | `tests/task1_fcfs_idle.txt` |
+| 2 | SJF starvation and aging (alpha) | `tests/task2_starvation.txt` |
+| 3 | Event-driven SRTN vs SJF, preemption count | `tests/task3_large.txt` |
+| 4 | Round Robin quantum sweep (q = 1, 2, 4, 8, 16; c = 0 and 1) | `tests/task4_rr.txt` |
+| 5 | Lottery log, 1,000-seed statistics, convergence, compensation tickets | `tests/lottery_example.txt` |
+| 6 | Integrated program: one algorithm, or all five plus a comparison table | `tests/challenge.txt` |
+| 7 | Show the input file | |
+| 8 | Generate a new random `input.txt` | |
 
-```text
-Real path: /home/user/custom_shell        Shell path: /
-Real path: /home/user/custom_shell/docs   Shell path: /docs
+The lab sheet's worked examples are in `tests/fcfs_example.txt`, `sjf_example.txt`,
+`srtn_example.txt`, `srtn_tie.txt`, `rr_example.txt` and `lottery_example.txt`.
+`tests/q4_rr_beats_sjf.txt` is a workload where Round Robin beats SJF on response time.
+
+## Input Format
+
+```
+# lines starting with # are comments
+6                 <- number of processes n
+P1  4  7  10      <- PID  Arrival(ms)  Burst(ms)  Tickets
+P2  0  3   5
 ```
 
-`cd` with no argument returns to the shell root.
+PID and tickets are optional, so plain `arrival burst` lines also work. Arrival times
+may be in any order and may leave the CPU idle. Each algorithm reads only the fields it
+needs.
 
-## Required Commands and System Calls
+## Output
+For every algorithm the program prints:
+- a text Gantt chart, e.g. `| P2 0-3 | IDLE 3-4 | P1 4-11 |` (context switches show as `CS`);
+- a table of arrival, burst, completion, turnaround, waiting and response time per process;
+- average TAT, WT and RT, CPU utilisation, throughput and the number of context switches.
 
-| Command | Implementation / System Calls |
-|---|---|
-| `pwd` | `getcwd()`; output is converted to a path relative to the virtual shell root |
-| `ls` | `opendir()`, `readdir()`, `closedir()`, `stat()` |
-| `cd` | Builtin in parent process; `chdir()`, `getcwd()`, `realpath()`; root boundary enforced |
-| `whoami` | `getuid()`, `getpwuid()` |
-| `uname` | `uname()` |
-| `mkdir` | `mkdir()` |
-| `touch` | `open()` with `O_CREAT`; `utimensat()` for timestamp update |
-| `rm` | `unlink()` for files and `rmdir()` for empty directories |
-| `cp` | `open()`, `read()`, `write()`, `close()` |
-| `mv` | `rename()` |
-| `cat` | `open()`, `read()`, `write()`, `close()` |
-| `echo` | Builtin; environment variables such as `$PATH` are expanded using `getenv()` |
-| `uptime` | Reads `/proc/uptime` and `/proc/loadavg` with file APIs |
-| `meminfo` | Reads and parses `/proc/meminfo` |
-| `help` | Builtin; prints shell command documentation |
-| `exit` | Builtin; exits the shell with a supplied status from 0–255 |
+Formulas: TAT = completion - arrival, WT = TAT - burst, RT = first CPU time - arrival,
+utilisation = busy time / total time, throughput = processes / total time.
 
-No `system()` call is used. Manual utilities are implemented directly rather than invoking standard shell binaries.
+## Algorithms
+All algorithms share one simulation loop over a clock `t`: choose a process, run it,
+move the clock, record the Gantt piece. Only the choosing rule differs. Ties always go
+to the earlier arrival, then the lower process ID.
 
-## Process Management
+| Algorithm | Function | Rule |
+|---|---|---|
+| FCFS | `run_fcfs()` | Arrival order; each process runs to completion. |
+| SJF | `run_sjf()` | Smallest burst among arrived processes; non-preemptive. With aging, effective burst = burst - floor(wait / alpha). |
+| SRTN | `run_srtn()` | Least remaining time; preempts only when a new arrival is strictly shorter. Jumps from event to event, so bursts of 1,000,000 ms finish instantly. |
+| Round Robin | `run_rr()` | FIFO circular queue, at most q ms per turn; new arrivals join before the preempted process; optional context-switch cost c. |
+| Lottery | `run_lottery()` | Random ticket from 1 to the pool, tickets numbered in PID order; the winner runs one quantum. Uses its own seeded generator (SplitMix64 + xorshift64*), so the same seed gives the same run on every computer. |
 
-External commands use:
-- `fork()` to create a child process.
-- `execvp()` to execute the requested external program.
-- `waitpid()` for foreground commands.
-- `waitpid(..., WNOHANG)` to reap completed background processes without blocking.
+## Results on the Challenge Set (Task 6)
+Round Robin with c = 0; Lottery is the mean over seeds 1 to 100.
 
-The required builtins `cd`, `echo`, `help`, and `exit` are evaluated in the main parent shell process.
+| Algorithm | Avg TAT (ms) | Avg WT (ms) | Avg RT (ms) |
+|---|---|---|---|
+| FCFS | 11.17 | 6.33 | 6.33 |
+| SJF | 9.00 | 4.17 | 4.17 |
+| SRTN | **8.83** | **4.00** | 3.33 |
+| Round Robin q=2 | 11.83 | 7.00 | **2.17** |
+| Round Robin q=4 | 11.00 | 6.17 | 4.50 |
+| Lottery q=2 | 10.83 | 6.00 | 2.83 |
 
-## Command Parsing
-
-The parser supports multiple command-line arguments, for example:
-
-```bash
-ls -l /usr/bin
-cp source.txt destination.txt
-```
-
-It recognizes:
-- normal arguments
-- quoted strings using single or double quotes
-- `|`
-- `<`
-- `>`
-- `>>`
-- `&`
-
-Invalid commands, missing arguments, invalid operators, and file-access errors produce clear diagnostics using `perror()`, `strerror()`, or explicit error messages.
-
-## Advanced Features
-
-### 1. Command Piping
-
-One pipe is supported:
-
-```bash
-ls -l | wc -l
-cat file.txt | grep hello
-```
-
-Implemented with `pipe()`, `dup2()`, `fork()`, `execvp()`, and `waitpid()`.
-
-### 2. I/O Redirection
-
-Overwrite output:
-
-```bash
-echo Hello > output.txt
-```
-
-Append output:
-
-```bash
-echo World >> output.txt
-```
-
-Redirect input:
-
-```bash
-cat < output.txt
-```
-
-Implemented using `open()` and `dup2()`.
-
-### 3. Background Execution
-
-Append `&` to execute without waiting:
-
-```bash
-sleep 5 &
-```
-
-The parent immediately displays the next prompt and later reports/reaps completed background processes.
-
-### 4. Command History
-
-The shell maintains up to 100 commands in memory:
-
-```bash
-history
-```
-
-## Useful Examples
-
-```bash
-pwd
-ls
-ls -l
-cd docs
-cd ..
-cd
-whoami
-uname -a
-mkdir test
-touch test/a.txt
-echo Hello > test/a.txt
-cat test/a.txt
-echo World >> test/a.txt
-cat < test/a.txt
-cp test/a.txt test/b.txt
-mv test/b.txt test/c.txt
-rm test/c.txt
-rmdir test
-uptime
-meminfo
-ls | wc -l
-sleep 3 &
-history
-help
-exit
-```
-
-## Automated Tests
-
-Run:
-
-```bash
-./build_and_test.sh
-```
-
-The script tests:
-- compilation
-- `pwd`
-- `echo`
-- `whoami` and `uname`
-- directory/file operations
-- output and input redirection
-- piping
-- history
-- background execution
-- virtual shell root behavior and protection against `cd ..` escaping the root
-
-
+SRTN gives the lowest turnaround and waiting time; Round Robin with q = 2 gives the
+fastest response. The results match every worked example in the lab sheet.

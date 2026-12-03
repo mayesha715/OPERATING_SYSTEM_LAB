@@ -1,0 +1,6 @@
+# CPU Scheduling Lab - random tasks (n = 1, generator seed = 795742289)
+# arrival 0-3, burst 1-10, tickets 1-20. A new file is made every run.
+# Line 1: number of processes n
+# Next n lines: PID ArrivalTime(ms) BurstTime(ms) Tickets
+1
+P1      0   10   16

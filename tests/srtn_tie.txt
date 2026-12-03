@@ -1,0 +1,5 @@
+# SRTN tie rule: at t = 3, P2 arrives with burst 6, exactly P1's remaining time,
+# so P1 must NOT be preempted. Expected Gantt: | P1 0-9 | P2 9-15 |
+2
+P1 0 9
+P2 3 6

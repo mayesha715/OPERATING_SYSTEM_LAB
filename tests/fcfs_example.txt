@@ -1,0 +1,6 @@
+# Lab sheet section 1 (FCFS): all processes arrive at 0. Expected average WT = 17 ms.
+# Format from the lab sheet: arrival burst (PID and tickets are optional)
+3
+P1 0 24
+P2 0 3
+P3 0 3

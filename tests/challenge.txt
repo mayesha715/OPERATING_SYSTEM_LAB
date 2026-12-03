@@ -1,0 +1,10 @@
+# Challenge test set from the lab sheet (Task 6) - listed deliberately out of order
+# Line 1: number of processes n
+# Next n lines: PID ArrivalTime(ms) BurstTime(ms) Tickets
+6
+P1    4    7   10
+P2    0    3    5
+P3    6    2   20
+P4    4    4   10
+P5    9    9    5
+P6   12    4   10
